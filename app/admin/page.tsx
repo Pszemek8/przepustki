@@ -1,0 +1,121 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
+import type { User } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
+
+type Pass = { id: string; code: string; message: string; active: boolean; created_at: string };
+
+export default function AdminPage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [ready, setReady] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passes, setPasses] = useState<Pass[]>([]);
+  const [code, setCode] = useState("");
+  const [message, setMessage] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) { setReady(true); return; }
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null);
+      setReady(true);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => { if (user) loadPasses(); }, [user]);
+
+  async function loadPasses() {
+    if (!supabase) return;
+    const { data, error } = await supabase.from("passes").select("*").order("created_at", { ascending: false });
+    if (error) setNotice("Nie można pobrać kodów. Sprawdź uprawnienia administratora.");
+    else setPasses((data ?? []) as Pass[]);
+  }
+
+  async function login(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setNotice("");
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setBusy(false);
+    if (error) setNotice("Logowanie nie powiodło się. Sprawdź dane konta administratora.");
+  }
+
+  async function savePass(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    if (!code.trim() || !message.trim()) { setNotice("Uzupełnij kod i wiadomość."); return; }
+    setBusy(true); setNotice("");
+    const payload = { code: code.trim().toUpperCase(), message: message.trim() };
+    const result = editing
+      ? await supabase.from("passes").update(payload).eq("id", editing)
+      : await supabase.from("passes").insert(payload);
+    setBusy(false);
+    if (result.error) { setNotice(result.error.message.includes("duplicate") ? "Taki kod już istnieje." : "Nie udało się zapisać. Sprawdź uprawnienia."); return; }
+    setCode(""); setMessage(""); setEditing(null); setNotice("Zapisano!"); await loadPasses();
+  }
+
+  function editPass(pass: Pass) { setEditing(pass.id); setCode(pass.code); setMessage(pass.message); setNotice(""); }
+  function cancelEdit() { setEditing(null); setCode(""); setMessage(""); }
+
+  async function togglePass(pass: Pass) {
+    if (!supabase) return;
+    const { error } = await supabase.from("passes").update({ active: !pass.active }).eq("id", pass.id);
+    if (error) setNotice("Nie udało się zmienić statusu.");
+    else await loadPasses();
+  }
+
+  async function deletePass(id: string) {
+    if (!supabase || !window.confirm("Na pewno usunąć ten kod?")) return;
+    const { error } = await supabase.from("passes").delete().eq("id", id);
+    if (error) setNotice("Nie udało się usunąć kodu.");
+    else { setNotice("Kod usunięty."); await loadPasses(); }
+  }
+
+  async function logout() { if (supabase) await supabase.auth.signOut(); setPasses([]); }
+
+  if (!ready) return <main className="admin-shell"><p className="loading">Ładowanie panelu…</p></main>;
+  if (!supabase) return <main className="admin-shell"><div className="login-card"><h1>Brak konfiguracji</h1><p>Dodaj zmienne Supabase w ustawieniach Vercel.</p><Link href="/">← Wróć</Link></div></main>;
+
+  if (!user) return (
+    <main className="admin-shell">
+      <Link href="/" className="back-link">← Strona główna</Link>
+      <form className="login-card" onSubmit={login}>
+        <div className="brand-mark large-mark">P</div><div className="eyebrow">STREFA ADMINISTRATORA</div>
+        <h1>Witaj z powrotem.</h1><p>Zaloguj się na konto administratora.</p>
+        <label htmlFor="email">E-MAIL</label><input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="admin@example.com" />
+        <label htmlFor="password">HASŁO</label><input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" />
+        <button className="primary-button" disabled={busy}>{busy ? "Logowanie…" : "Zaloguj się"} <span>↗</span></button>
+        {notice && <p className="notice">{notice}</p>}
+      </form>
+    </main>
+  );
+
+  return (
+    <main className="admin-shell dashboard">
+      <header className="admin-header"><Link className="brand" href="/"><span className="brand-mark">P</span> przepustki</Link><div className="admin-user">{user.email}<button className="text-button" onClick={logout}>Wyloguj</button></div></header>
+      <div className="dashboard-heading"><div><div className="eyebrow">CENTRUM DOWODZENIA</div><h1>Panel admina<span>.</span></h1><p>Zarządzaj kodami i wiadomościami.</p></div><div className="count-card"><strong>{passes.length}</strong><span>WSZYSTKIE KODY</span></div></div>
+      <div className="admin-grid">
+        <form className="editor-card" onSubmit={savePass}>
+          <div className="card-kicker">{editing ? "EDYCJA PRZEPUSTKI" : "NOWA PRZEPUSTKA"}</div><h2>{editing ? "Zmień dane kodu" : "Utwórz nowy kod"}</h2>
+          <label htmlFor="pass-code">KOD</label><input id="pass-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="NP. KOT-2026" maxLength={80} required />
+          <label htmlFor="pass-message">WIADOMOŚĆ PO WPISANIU KODU</label><textarea id="pass-message" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Wpisz wiadomość, którą zobaczy użytkownik…" rows={5} required />
+          <button className="primary-button" disabled={busy}>{busy ? "Zapisuję…" : editing ? "Zapisz zmiany" : "Dodaj kod"} <span>↗</span></button>
+          {editing && <button className="text-button cancel-button" type="button" onClick={cancelEdit}>Anuluj edycję</button>}
+          {notice && <p className="notice">{notice}</p>}
+        </form>
+        <section className="list-card"><div className="list-top"><div><div className="card-kicker">BAZA PRZEPUSTEK</div><h2>Twoje kody</h2></div><button className="refresh-button" onClick={loadPasses}>↻</button></div>
+          {passes.length === 0 ? <div className="empty-state"><span>✦</span><p>Nie ma jeszcze żadnych kodów.</p><small>Dodaj pierwszy formularzem obok.</small></div> :
+            <div className="pass-list">{passes.map((pass) => <article className="pass-item" key={pass.id}><div className="pass-info"><div className="pass-code">{pass.code}<span className={pass.active ? "status active" : "status inactive"}>{pass.active ? "AKTYWNY" : "WYŁĄCZONY"}</span></div><p>{pass.message}</p></div><div className="pass-actions"><button onClick={() => editPass(pass)}>Edytuj</button><button onClick={() => togglePass(pass)}>{pass.active ? "Wyłącz" : "Włącz"}</button><button className="danger" onClick={() => deletePass(pass.id)}>Usuń</button></div></article>)}</div>}
+        </section>
+      </div>
+      <p className="admin-footnote">Zmiany zapisują się bezpośrednio w bazie Supabase.</p>
+    </main>
+  );
+}
