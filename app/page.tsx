@@ -39,10 +39,6 @@ export default function Home() {
     setMessage(result.message);
   }
 
-  function closeMessage() {
-    setStatus("idle");
-    setMessage("");
-  }
 
   return (
     <main className="page-shell">
@@ -69,24 +65,15 @@ export default function Home() {
             <span className="result-symbol">!</span>
             <p>{message}</p>
           </div>}
+          {status === "success" && message && <div className="result result-success" role="status">
+            <p>{message}</p>
+          </div>}
           <div className="secure-note"><span>▣</span> Każdy kod prowadzi do osobnej wiadomości</div>
         </form>
         <div className="bottom-hint">NIE MASZ KODU? POPROŚ O NIEGO ADMINISTRATORA.</div>
       </section>
       <footer className="footer"><span>PRZEPUSTKI © 2026</span><Link href="/admin">Panel administratora ↗</Link></footer>
 
-      {status === "success" && (
-        <div className="message-screen" role="dialog" aria-modal="true" aria-labelledby="message-title">
-          <div className="message-screen-glow" />
-          <div className="fullscreen-message">
-            <div className="message-star">✦</div>
-            <div className="message-label">WIADOMOŚĆ DLA CIEBIE</div>
-            <h2 id="message-title">Udało się!</h2>
-            <p className="message-content">{message}</p>
-            <button className="primary-button message-close" type="button" onClick={closeMessage}>Zamknij wiadomość <span>×</span></button>
-          </div>
-        </div>
-      )}
     </main>
   );
 }
