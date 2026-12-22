@@ -14,3 +14,6 @@
 .message-close span{font-size:22px}
 @keyframes message-appear{from{opacity:0}to{opacity:1}}
 @media(max-width:600px){.message-screen{padding:16px}.fullscreen-message{min-height:calc(100dvh - 32px);border-radius:20px;padding:28px 22px}.message-content{max-height:55vh}.message-close{margin-top:28px}}
+
+.one-time-option{display:flex!important;align-items:center;gap:10px;margin:18px 0 6px!important;color:#cbb9e5!important;font-family:Manrope,Arial,sans-serif!important;font-size:12px!important;letter-spacing:0!important;cursor:pointer}
+.editor-card .one-time-option input{width:17px;height:17px;margin:0;accent-color:#a879ff;flex:0 0 auto}
