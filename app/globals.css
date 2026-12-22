@@ -9,7 +9,7 @@
 .message-star{font-size:38px;color:var(--purple);margin-bottom:20px;text-shadow:0 0 35px #a879ff88}
 .message-label{font-family:"DM Mono",monospace;font-size:10px;letter-spacing:2.5px;color:#c3a5ff}
 .fullscreen-message h2{font-size:clamp(34px,6vw,58px);letter-spacing:-2px;margin:17px 0 25px}
-.message-content{width:100%;max-height:48vh;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(18px,2.7vw,27px);line-height:1.75;color:#f7f2ff;margin:0}
+.message-content{width:100%;max-height:65vh;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(28px,4.2vw,46px);line-height:1.55;color:#f7f2ff;margin:0;font-weight:600}
 .message-close{max-width:280px;margin-top:38px}
 .message-close span{font-size:22px}
 @keyframes message-appear{from{opacity:0}to{opacity:1}}
