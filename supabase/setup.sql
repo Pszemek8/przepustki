@@ -13,6 +13,7 @@ create table if not exists public.passes (
 -- Dodaj kolumny również wtedy, gdy tabela już wcześniej istniała.
 alter table public.passes add column if not exists reuse_message text not null default 'Ten kod został już użyty.';
 alter table public.passes add column if not exists used_at timestamptz;
+alter table public.passes add column if not exists one_time boolean not null default true;
 
 create table if not exists public.admin_users (
   user_id uuid primary key references auth.users(id) on delete cascade
@@ -41,9 +42,10 @@ declare
   first_message text;
   repeat_message text;
   previous_use timestamptz;
+  is_one_time boolean;
 begin
-  select p.id, p.message, p.reuse_message, p.used_at
-    into selected_id, first_message, repeat_message, previous_use
+  select p.id, p.message, p.reuse_message, p.used_at, p.one_time
+    into selected_id, first_message, repeat_message, previous_use, is_one_time
   from public.passes p
   where upper(p.code) = upper(trim(input_code))
     and p.active = true
@@ -54,7 +56,9 @@ begin
     return;
   end if;
 
-  if previous_use is null then
+  if not is_one_time then
+    return query select first_message;
+  elsif previous_use is null then
     update public.passes set used_at = now() where id = selected_id;
     return query select first_message;
   else
