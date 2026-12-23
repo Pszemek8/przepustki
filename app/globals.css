@@ -24,5 +24,5 @@
 .message-window-close:hover{background:#c44758;color:white}
 
 
-/* Mała ikonka nad polem wpisywania kodu. */
-.code-card-icon{display:block;width:28px;height:28px;object-fit:contain;margin:0 auto 14px;border-radius:7px;filter:brightness(0) invert(1)}
+/* Ikona nad polem wpisywania kodu. */
+.code-card-icon{display:block;width:36px;height:36px;object-fit:contain;margin:0 auto 14px;border-radius:9px;filter:brightness(0) invert(1)}
