@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 
-type Pass = { id: string; code: string; message: string; reuse_message: string; active: boolean; used_at: string | null; created_at: string };
+type Pass = { id: string; code: string; message: string; reuse_message: string; one_time: boolean; active: boolean; used_at: string | null; created_at: string };
 
 export default function AdminPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -16,6 +16,7 @@ export default function AdminPage() {
   const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
   const [reuseMessage, setReuseMessage] = useState("");
+  const [oneTime, setOneTime] = useState(true);
   const [editing, setEditing] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,16 +43,16 @@ export default function AdminPage() {
   }
   async function savePass(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!supabase) return;
-    if (!code.trim() || !message.trim() || !reuseMessage.trim()) { setNotice("Uzupełnij kod i oba komunikaty."); return; }
+    if (!code.trim() || !message.trim() || (oneTime && !reuseMessage.trim())) { setNotice("Uzupełnij wymagane pola."); return; }
     setBusy(true); setNotice("");
-    const payload = { code: code.trim().toUpperCase(), message: message.trim(), reuse_message: reuseMessage.trim() };
+    const payload = { code: code.trim().toUpperCase(), message: message.trim(), reuse_message: reuseMessage.trim(), one_time: oneTime };
     const result = editing ? await supabase.from("passes").update(payload).eq("id", editing) : await supabase.from("passes").insert(payload);
     setBusy(false);
     if (result.error) { setNotice(result.error.message.includes("duplicate") ? "Taki kod już istnieje." : "Nie udało się zapisać. Jeśli nie uruchamiałeś aktualizacji SQL, zrób to najpierw w Supabase."); return; }
     resetEditor(); setNotice("Zapisano!"); await loadPasses();
   }
-  function resetEditor() { setEditing(null); setCode(""); setMessage(""); setReuseMessage(""); }
-  function editPass(pass: Pass) { setEditing(pass.id); setCode(pass.code); setMessage(pass.message); setReuseMessage(pass.reuse_message); setNotice(""); }
+  function resetEditor() { setEditing(null); setCode(""); setMessage(""); setReuseMessage(""); setOneTime(true); }
+  function editPass(pass: Pass) { setEditing(pass.id); setCode(pass.code); setMessage(pass.message); setReuseMessage(pass.reuse_message); setOneTime(pass.one_time); setNotice(""); }
   async function togglePass(pass: Pass) {
     if (!supabase) return;
     const { error } = await supabase.from("passes").update({ active: !pass.active }).eq("id", pass.id);
@@ -88,15 +89,16 @@ export default function AdminPage() {
         <form className="editor-card" onSubmit={savePass}>
           <div className="card-kicker">{editing ? "EDYCJA PRZEPUSTKI" : "NOWA PRZEPUSTKA"}</div><h2>{editing ? "Zmień dane kodu" : "Utwórz nowy kod"}</h2>
           <label htmlFor="pass-code">KOD</label><input id="pass-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="NP. KOT-2026" maxLength={80} required />
-          <label htmlFor="pass-message">KOMUNIKAT PRZY PIERWSZYM UŻYCIU</label><textarea id="pass-message" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Co ma się wyświetlić za pierwszym razem?" rows={4} required />
-          <label htmlFor="pass-reuse-message">KOMUNIKAT PRZY KOLEJNYM UŻYCIU</label><textarea id="pass-reuse-message" value={reuseMessage} onChange={(e) => setReuseMessage(e.target.value)} placeholder="Co ma się wyświetlić, gdy ktoś wpisze ten kod ponownie?" rows={4} required />
+          <label className="one-time-option"><input type="checkbox" checked={oneTime} onChange={(e) => setOneTime(e.target.checked)} /> Kod jednorazowy</label>
+          <label htmlFor="pass-message">{oneTime ? "KOMUNIKAT PRZY PIERWSZYM UŻYCIU" : "KOMUNIKAT (ZA KAŻDYM RAZEM)"}</label><textarea id="pass-message" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Co ma się wyświetlić za pierwszym razem?" rows={4} required />
+          {oneTime && <><label htmlFor="pass-reuse-message">KOMUNIKAT PO PONOWNYM UŻYCIU</label><textarea id="pass-reuse-message" value={reuseMessage} onChange={(e) => setReuseMessage(e.target.value)} placeholder="Co ma się wyświetlić, gdy ktoś wpisze ten kod ponownie?" rows={4} required /></>}
           <button className="primary-button" disabled={busy}>{busy ? "Zapisuję…" : editing ? "Zapisz zmiany" : "Dodaj kod"} <span>↗</span></button>
           {editing && <button className="text-button cancel-button" type="button" onClick={resetEditor}>Anuluj edycję</button>}
           {notice && <p className="notice">{notice}</p>}
         </form>
         <section className="list-card"><div className="list-top"><div><div className="card-kicker">BAZA PRZEPUSTEK</div><h2>Twoje kody</h2></div><button className="refresh-button" onClick={loadPasses}>↻</button></div>
           {passes.length === 0 ? <div className="empty-state"><span>✦</span><p>Nie ma jeszcze żadnych kodów.</p><small>Dodaj pierwszy formularzem obok.</small></div> :
-            <div className="pass-list">{passes.map((pass) => <article className="pass-item" key={pass.id}><div className="pass-info"><div className="pass-code">{pass.code}<span className={pass.active ? "status active" : "status inactive"}>{pass.active ? "AKTYWNY" : "WYŁĄCZONY"}</span>{pass.used_at && <span className="status inactive">JUŻ UŻYTY</span>}</div><p><strong>Pierwszy raz:</strong> {pass.message}</p><p><strong>Kolejny raz:</strong> {pass.reuse_message}</p></div><div className="pass-actions"><button onClick={() => editPass(pass)}>Edytuj</button><button onClick={() => togglePass(pass)}>{pass.active ? "Wyłącz" : "Włącz"}</button><button className="danger" onClick={() => deletePass(pass.id)}>Usuń</button></div></article>)}</div>}
+            <div className="pass-list">{passes.map((pass) => <article className="pass-item" key={pass.id}><div className="pass-info"><div className="pass-code">{pass.code}<span className={pass.active ? "status active" : "status inactive"}>{pass.active ? "AKTYWNY" : "WYŁĄCZONY"}</span><span className="status">{pass.one_time ? "JEDNORAZOWY" : "WIELOKROTNY"}</span>{pass.one_time && pass.used_at && <span className="status inactive">JUŻ UŻYTY</span>}</div><p><strong>Pierwszy raz:</strong> {pass.message}</p><p><strong>Kolejny raz:</strong> {pass.reuse_message}</p></div><div className="pass-actions"><button onClick={() => editPass(pass)}>Edytuj</button><button onClick={() => togglePass(pass)}>{pass.active ? "Wyłącz" : "Włącz"}</button><button className="danger" onClick={() => deletePass(pass.id)}>Usuń</button></div></article>)}</div>}
         </section>
       </div>
       <p className="admin-footnote">Zmiany zapisują się bezpośrednio w bazie Supabase.</p>
