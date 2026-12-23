@@ -28,7 +28,7 @@ export default function Home() {
       <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">P</span> przepustki</Link></header>
       <section className="hero">
         <form className="code-card" onSubmit={checkCode}>
-          <img className="code-card-icon" src="https://user83027.na.imgto.link/public/20261223/10a88a0bf0a2692557268836-zrzut-ekranu-2026-12-23-111656.avif" alt="Ikona przepustek" />
+          <img className="code-card-icon" src="/logo.png" alt="Ikona przepustek" />
           <label htmlFor="code">TWÓJ KOD</label>
           <div className="input-wrap"><span className="input-icon">⌁</span><input id="code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Wpisz kod" autoComplete="off" /></div>
           <button className="primary-button" disabled={status === "loading"} type="submit">{status === "loading" ? "Sprawdzam..." : "Sprawdź kod"} <span>↗</span></button>
