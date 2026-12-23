@@ -26,3 +26,23 @@
 
 /* Ikona nad polem wpisywania kodu. */
 .code-card-icon{display:block;width:36px;height:36px;object-fit:contain;margin:0 auto 14px;border-radius:9px;filter:brightness(0) invert(1)}
+
+
+/* Foldery przepustek */
+.folder-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 22px;padding:14px;background:#15111f;border:1px solid #ffffff17;border-radius:14px}
+.folder-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.folder-tab-wrap{display:flex;align-items:center;gap:3px;padding:3px;border:1px solid #30263f;border-radius:9px;background:#100d18}
+.folder-tab{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid transparent;border-radius:7px;background:transparent;color:#c9bdd8;font-size:12px;cursor:pointer}
+.folder-tab span{font-family:"DM Mono",monospace;font-size:10px;color:#9585aa}
+.folder-tab.selected{background:#332348;border-color:#8050e8;color:#fff}
+.folder-tab.selected span{color:#d9c4ff}
+.folder-action{width:25px;height:25px;border:0;border-radius:6px;background:#241b30;color:#bfa6df;cursor:pointer}
+.folder-action:hover{background:#443052;color:#fff}
+.folder-action.folder-delete{color:#e9a1b7}
+.add-folder-button{flex:0 0 auto;padding:10px 14px;border:1px solid #6849a0;border-radius:9px;background:#291d3a;color:#d9c4ff;font-size:12px;font-weight:700;cursor:pointer}
+.add-folder-button:hover{background:#39264f}
+.editor-card select,.pass-actions select{background:#0d0a14;border:1px solid #49365f;border-radius:9px;color:#eee;padding:11px;outline:none}
+.editor-card select{width:100%;margin-bottom:5px}
+.move-pass-label{display:flex;align-items:center;gap:7px;color:#a99bb9;font-size:10px}
+.pass-actions select{padding:7px 9px;font-size:10px;max-width:160px}
+@media(max-width:760px){.folder-toolbar{align-items:stretch;flex-direction:column}.add-folder-button{width:100%}.folder-tabs{align-items:stretch}.folder-tab-wrap{max-width:100%}.folder-tab{padding:8px}.pass-actions{align-items:flex-start}.move-pass-label{width:100%;justify-content:space-between}.pass-actions select{max-width:65%}}
