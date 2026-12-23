@@ -22,3 +22,7 @@
 .fullscreen-message{position:relative;padding-top:clamp(64px,9vw,100px)}
 .message-window-close{position:absolute;top:0;right:0;width:42px;height:36px;border:0;border-radius:0 20px 0 8px;background:#30243c;color:#eee;font-size:25px;line-height:1;cursor:pointer;transition:background .15s}
 .message-window-close:hover{background:#c44758;color:white}
+
+
+/* Mała ikonka nad polem wpisywania kodu. */
+.code-card-icon{display:block;width:48px;height:48px;object-fit:contain;margin:0 auto 20px;border-radius:12px}
