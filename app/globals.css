@@ -25,4 +25,4 @@
 
 
 /* Mała ikonka nad polem wpisywania kodu. */
-.code-card-icon{display:block;width:48px;height:48px;object-fit:contain;margin:0 auto 20px;border-radius:12px}
+.code-card-icon{display:block;width:28px;height:28px;object-fit:contain;margin:0 auto 14px;border-radius:7px;filter:brightness(0) invert(1)}
